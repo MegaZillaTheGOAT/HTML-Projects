@@ -1,1 +1,3667 @@
-<!DOCTYPE html> <html lang="en"> <head> <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0"> <title>Roblox Profile Checker</title> <style> :root { --bg-color: #0f0f13; --card-bg: #1a1a20; --text-main: #e0e0e0; --text-muted: #a0a0a0; --accent: #7289da; --accent-hover: #5b6eae; --border: #2f2f36; --input-bg: #0d0d10; --success: #43b581; --error: #f04747; --highlight: #7289da; } * { box-sizing: border-box; margin: 0; padding: 0; } body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-color); color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; } .checker-card { background: var(--card-bg); border: 1px solid var(--border); width: 100%; max-width: 520px; padding: 2rem; border-radius: 8px; box-shadow: 0 8px 25px rgba(0,0,0,0.4); } .checker-card:hover { border-color: var(--accent); transform: translateY(-2px); transition: transform 0.2s ease, border-color 0.2s ease; } h2 { text-align: center; margin-bottom: 1.5rem; font-size: 1.8rem; color: var(--highlight); text-transform: uppercase; letter-spacing: 2px; border-left: 4px solid var(--highlight); padding-left: 1rem; } .search-group { display: flex; gap: 10px; margin-bottom: 1.5rem; } input[type="text"] { flex: 1; padding: 0.75rem 1rem; font-size: 1rem; border: 1px solid var(--border); border-radius: 6px; background-color: var(--input-bg); color: var(--text-main); outline: none; transition: border-color 0.2s, box-shadow 0.2s; } input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(114, 137, 218, 0.1); } button.check-btn { padding: 0.75rem 1.5rem; background-color: var(--accent); color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: background-color 0.2s, transform 0.1s; } button.check-btn:hover { background-color: var(--accent-hover); } button.check-btn:active { transform: scale(0.98); } .profile-result { display: none; border-top: 1px solid var(--border); padding-top: 1.5rem; animation: fadeIn 0.3s ease; } @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } } .profile-header { display: flex; align-items: center; gap: 15px; margin-bottom: 1.5rem; } .avatar-img { width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--highlight); background-color: var(--input-bg); object-fit: cover; } .user-info h3 { font-size: 1.4rem; color: #fff; } .user-info span { color: var(--text-muted); font-size: 0.9rem; } .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.5rem; } .stat-box { background-color: var(--input-bg); padding: 12px; border-radius: 6px; border: 1px solid var(--border); text-align: left; } .stat-label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; } .stat-value { font-weight: bold; color: var(--highlight); font-size: 1.1rem; } .bio-box { background-color: var(--input-bg); padding: 1rem; border-radius: 6px; border: 1px solid var(--border); font-size: 0.9rem; color: var(--text-main); line-height: 1.5; white-space: pre-wrap; margin-bottom: 1rem; max-height: 6.75em; overflow: hidden; position: relative; transition: max-height 0.3s ease; } .bio-box.expanded { max-height: none; } .bio-box::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3em; background: linear-gradient(transparent, var(--input-bg)); pointer-events: none; opacity: 1; transition: opacity 0.3s ease; } .bio-box.expanded::after { opacity: 0; } .show-more-btn { background: none; border: none; color: var(--highlight); cursor: pointer; font-size: 0.85rem; font-weight: 600; margin-top: 0.5rem; padding: 0; width: auto; display: none; } .show-more-btn:hover { text-decoration: underline; } .show-more-btn.visible { display: inline-block; } .link-row { text-align: center; margin-top: 1rem; } .link-row a { color: #ff6b6b; text-decoration: none; font-size: 0.9rem; font-weight: 600; } .link-row a:hover { text-decoration: underline; } .error-msg { color: var(--error); text-align: center; margin-top: 1rem; display: none; } .loading { text-align: center; color: var(--text-muted); margin-top: 1rem; display: none; } .online-status { color: var(--text-muted); font-style: italic; } .stat-box-margin { margin-bottom: 1rem; } .watermark { position: fixed; bottom: 20px; right: 20px; font-size: 0.9rem; color: #a0a0a0; /* matches --text-muted */ opacity: 0.5; pointer-events: none; z-index: 9999; font-family: 'Courier New', monospace; letter-spacing: 1px; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; } </style> <div class="watermark">© MegaZilla</div> </head> <body> <div class="checker-card"> <h2>Profile Checker</h2> <div class="search-group"> <input type="text" id="usernameInput" placeholder="Enter Username or UserID"> <button class="check-btn" onclick="fetchProfile()">Check</button> </div> <div class="loading" id="loading">Fetching data...</div> <div class="error-msg" id="errorMsg">User not found or API error.</div> <div class="profile-result" id="profileResult"> <div class="profile-header"> <img src="" alt="Avatar" class="avatar-img" id="avatarImg"> <div class="user-info"> <h3 id="displayName">Display Name</h3> <span id="userName">@username</span> </div> </div> <div class="stats-grid"> <div class="stat-box"> <span class="stat-label">Roblox ID</span> <span class="stat-value" id="userId">Loading...</span> </div> <div class="stat-box"> <span class="stat-label">Created</span> <span class="stat-value" id="createdDate">Loading...</span> </div> <div class="stat-box"> <span class="stat-label">Account Age</span> <span class="stat-value" id="accountAge">Loading...</span> </div> <div class="stat-box"> <span class="stat-label">Friends</span> <span class="stat-value" id="friendCount">Loading...</span> </div> <div class="stat-box"> <span class="stat-label">Followers</span> <span class="stat-value" id="followerCount">Loading...</span> </div> <div class="stat-box"> <span class="stat-label">Following</span> <span class="stat-value" id="followingCount">Loading...</span> </div> </div> <div class="stat-box stat-box-margin"> <span class="stat-label">Description</span> <div class="bio-box" id="description">No description available.</div> <button class="show-more-btn" id="showMoreBtn" onclick="toggleDescription()">Show more</button> </div> <div class="stat-box stat-box-margin"> <span class="stat-label">Online Status</span> <span class="stat-value online-status" id="onlineStatus">Unknown</span> </div> <div class="link-row"> <a id="profileLink" href="#" target="_blank">Open profile →</a> </div> </div> </div> <script>function _0x2611(_0x13af0b,_0x512b63){_0x13af0b=_0x13af0b-(-0x1dc8+-0x23d6+0x4255);const _0x7c668e=_0x26d6();let _0x14aca2=_0x7c668e[_0x13af0b];return _0x14aca2;}const _0x54187b=_0x2611;(function(_0x1f73fa,_0x13fd54){const _0x57a95c=_0x2611,_0x40d8d6=_0x1f73fa();while(!![]){try{const _0x286362=parseInt(_0x57a95c(0xfd))/(-0x13b0+0x1b25+0x1*-0x774)*(-parseInt(_0x57a95c(0x10f))/(0x4ac*0x1+0x50b+0x1f1*-0x5))+parseInt(_0x57a95c(0x136))/(0x2ba+0xa9*-0x27+-0x5c2*-0x4)+parseInt(_0x57a95c(0x133))/(-0x1*0x153d+0x1f*0x11c+0x3b*-0x39)*(parseInt(_0x57a95c(0x143))/(-0x3*-0x86+0x19b*-0x11+-0x2*-0xcdf))+parseInt(_0x57a95c(0xde))/(0x179e+0xdad+0x7*-0x553)*(parseInt(_0x57a95c(0xd2))/(-0x19b+-0xda3*0x1+-0xf45*-0x1))+-parseInt(_0x57a95c(0xf9))/(-0x753+-0xecf+0x1*0x162a)+parseInt(_0x57a95c(0xc5))/(0x2395*-0x1+0x1*-0x1003+0x1*0x33a1)*(parseInt(_0x57a95c(0x117))/(-0x1fef+-0x917*-0x2+-0xb*-0x141))+parseInt(_0x57a95c(0xc9))/(-0x120e+0x270+0xfa9)*(parseInt(_0x57a95c(0x146))/(0x10*0x223+0x2*0x107+-0x29*0xe2));if(_0x286362===_0x13fd54)break;else _0x40d8d6['push'](_0x40d8d6['shift']());}catch(_0x5609b4){_0x40d8d6['push'](_0x40d8d6['shift']());}}}(_0x26d6,-0x8*-0x841+-0x6*-0x20684+0x94b6));const PROXY=_0x54187b(0xfc)+_0x54187b(0xdc)+'/?';async function fetchProfile(){const _0x1a96d3=_0x54187b,_0x3fb1c5={'RqUoR':'usernameIn'+'put','ZoSJU':'profileRes'+_0x1a96d3(0x131),'LhpMi':_0x1a96d3(0xe9),'WaQbX':_0x1a96d3(0xd5),'Lnjva':_0x1a96d3(0x142),'ERHjH':function(_0x5295d0,_0x351bee){return _0x5295d0(_0x351bee);},'kxGzS':_0x1a96d3(0xf6)+_0x1a96d3(0x124),'Hkiml':function(_0x4ba267,_0x43b66b){return _0x4ba267(_0x43b66b);},'qxNjN':'displayNam'+'e','QAtxw':_0x1a96d3(0xc7),'IvnOM':_0x1a96d3(0x11b),'CJRYN':_0x1a96d3(0x128)+'e','dhciM':function(_0x510d0f,_0x142cc0){return _0x510d0f-_0x142cc0;},'ERzDQ':function(_0x389fcb,_0x4b946f){return _0x389fcb/_0x4b946f;},'pNAIx':function(_0x514e46,_0x687296){return _0x514e46*_0x687296;},'TRbMk':function(_0x4d5ddf,_0x265a26){return _0x4d5ddf/_0x265a26;},'qczOc':function(_0x106d2c,_0x274f7a){return _0x106d2c/_0x274f7a;},'nJaHH':function(_0x5e2089,_0x1aa2d7){return _0x5e2089%_0x1aa2d7;},'qYtEU':_0x1a96d3(0x13f)+'t','SmtaG':_0x1a96d3(0xdf)+_0x1a96d3(0xdd),'sUzLm':_0x1a96d3(0xe7)+_0x1a96d3(0xdb),'sAmoB':_0x1a96d3(0x100)+'n','brmTm':_0x1a96d3(0x126)+'tion\x20set.','fcttZ':_0x1a96d3(0xc6)+_0x1a96d3(0xe3)+_0x1a96d3(0xf4)},_0x4cbc46=document['getElement'+'ById'](_0x3fb1c5['RqUoR'])[_0x1a96d3(0xe4)][_0x1a96d3(0x129)](),_0x13644f=document[_0x1a96d3(0x12e)+'ById'](_0x3fb1c5['ZoSJU']),_0x5e5567=document[_0x1a96d3(0x12e)+'ById'](_0x3fb1c5[_0x1a96d3(0x12c)]),_0x45792b=document[_0x1a96d3(0x12e)+_0x1a96d3(0xd8)](_0x1a96d3(0x144));if(!_0x4cbc46)return;_0x13644f[_0x1a96d3(0xc4)][_0x1a96d3(0x102)]=_0x3fb1c5[_0x1a96d3(0x145)],_0x5e5567[_0x1a96d3(0xc4)][_0x1a96d3(0x102)]=_0x3fb1c5[_0x1a96d3(0x145)],_0x45792b[_0x1a96d3(0xc4)][_0x1a96d3(0x102)]=_0x3fb1c5[_0x1a96d3(0x123)];try{let _0x4284c2=_0x4cbc46;_0x3fb1c5[_0x1a96d3(0x130)](isNaN,_0x4cbc46)&&(_0x4284c2=await _0x3fb1c5['ERHjH'](getUserIdByUsername,_0x4cbc46));if(!_0x4284c2)throw new Error(_0x3fb1c5[_0x1a96d3(0xce)]);const [_0x25b5c2,_0x3f2433,_0x292fed,_0xeb5074]=await Promise[_0x1a96d3(0x107)]([_0x3fb1c5[_0x1a96d3(0x130)](getUserDetails,_0x4284c2),_0x3fb1c5[_0x1a96d3(0xf7)](getAvatarUrl,_0x4284c2),getFriendsCount(_0x4284c2),_0x3fb1c5[_0x1a96d3(0x130)](getFollowersAndFollowing,_0x4284c2)]);document[_0x1a96d3(0x12e)+_0x1a96d3(0xd8)](_0x1a96d3(0x11f))[_0x1a96d3(0xfe)]=_0x4284c2,document[_0x1a96d3(0x12e)+'ById'](_0x3fb1c5[_0x1a96d3(0x101)])[_0x1a96d3(0xfe)]=_0x25b5c2[_0x1a96d3(0x10a)+'e'],document[_0x1a96d3(0x12e)+_0x1a96d3(0xd8)](_0x3fb1c5[_0x1a96d3(0x112)])[_0x1a96d3(0xfe)]='@'+_0x25b5c2[_0x1a96d3(0x121)],document['getElement'+_0x1a96d3(0xd8)](_0x3fb1c5[_0x1a96d3(0x110)])[_0x1a96d3(0x132)]=_0x3f2433;const _0x5e48c3=new Date(_0x25b5c2['created']);document['getElement'+_0x1a96d3(0xd8)](_0x3fb1c5['CJRYN'])[_0x1a96d3(0xfe)]=_0x5e48c3[_0x1a96d3(0xda)+_0x1a96d3(0x113)]();const _0x3057fe=new Date(),_0x1ceeda=Math[_0x1a96d3(0xfb)](_0x3fb1c5[_0x1a96d3(0x134)](_0x3057fe,_0x5e48c3)),_0x40b796=Math[_0x1a96d3(0xcf)](_0x3fb1c5[_0x1a96d3(0x13d)](_0x1ceeda,_0x3fb1c5[_0x1a96d3(0xca)](_0x3fb1c5[_0x1a96d3(0xca)](_0x3fb1c5[_0x1a96d3(0xca)](-0xc1a+-0xb84+-0x10f*-0x1a,-0xaca+0x1*0x222d+-0x1727),0x22a8+0x1e4+-0xa6*0x38),0x19f7+-0x15a8+-0x53*0xd))),_0x5b26a7=Math[_0x1a96d3(0x135)](_0x3fb1c5[_0x1a96d3(0x120)](_0x40b796,0x24b5+-0x29d+0x1*-0x20ab)),_0x94c9e8=Math[_0x1a96d3(0x135)](_0x3fb1c5[_0x1a96d3(0x138)](_0x3fb1c5['nJaHH'](_0x40b796,-0x51+-0x1e*0x46+0x86*0x13),-0x1cf9+0x1*-0x15b5+-0xcb3*-0x4)),_0x2028ce=_0x40b796%(0x2*-0x3be+0x56a+-0x8c*-0x4);document[_0x1a96d3(0x12e)+_0x1a96d3(0xd8)](_0x1a96d3(0x137))[_0x1a96d3(0xfe)]=_0x5b26a7+'y\x20'+_0x94c9e8+'m\x20'+_0x2028ce+'d',document[_0x1a96d3(0x12e)+_0x1a96d3(0xd8)](_0x3fb1c5['qYtEU'])[_0x1a96d3(0xfe)]=_0x292fed[_0x1a96d3(0x116)]||0x203a+-0x196d+-0x6cd,document[_0x1a96d3(0x12e)+_0x1a96d3(0xd8)](_0x3fb1c5[_0x1a96d3(0x122)])[_0x1a96d3(0xfe)]=_0xeb5074[_0x1a96d3(0xcd)+'ount']||0x2b8+0x561+-0x819,document[_0x1a96d3(0x12e)+_0x1a96d3(0xd8)](_0x3fb1c5['sUzLm'])['innerText']=_0xeb5074['followings'+_0x1a96d3(0xeb)]||0x1*-0x233b+-0x2038+0x1f*0x22d,document[_0x1a96d3(0x12e)+'ById'](_0x3fb1c5[_0x1a96d3(0xc0)])[_0x1a96d3(0xfe)]=_0x25b5c2[_0x1a96d3(0x100)+'n']||_0x3fb1c5[_0x1a96d3(0x10d)],document[_0x1a96d3(0x12e)+_0x1a96d3(0xd8)]('profileLin'+'k')[_0x1a96d3(0xf5)]=_0x1a96d3(0x10c)+_0x1a96d3(0xf8)+_0x1a96d3(0xef)+_0x4284c2+_0x1a96d3(0xb9),_0x3fb1c5[_0x1a96d3(0xf7)](requestAnimationFrame,()=>{requestAnimationFrame(()=>{checkDescriptionLength();});}),_0x45792b[_0x1a96d3(0xc4)][_0x1a96d3(0x102)]=_0x3fb1c5[_0x1a96d3(0x145)],_0x13644f['style']['display']='block';}catch(_0x1c5075){console[_0x1a96d3(0x11e)](_0x1c5075),_0x45792b[_0x1a96d3(0xc4)][_0x1a96d3(0x102)]='none',_0x5e5567[_0x1a96d3(0xfe)]=_0x1c5075['message']||_0x3fb1c5[_0x1a96d3(0x12f)],_0x5e5567['style'][_0x1a96d3(0x102)]=_0x3fb1c5[_0x1a96d3(0x123)];}}function toggleDescription(){const _0x1d24ea=_0x54187b,_0x302cfa={'mNmGl':_0x1d24ea(0x100)+'n','AkOUL':_0x1d24ea(0x115),'cTKpq':_0x1d24ea(0xbf)},_0x1048bd=document['getElement'+_0x1d24ea(0xd8)](_0x302cfa[_0x1d24ea(0xc8)]),_0x3313d9=document[_0x1d24ea(0x12e)+_0x1d24ea(0xd8)]('showMoreBt'+'n');_0x1048bd[_0x1d24ea(0xff)][_0x1d24ea(0xe1)](_0x1d24ea(0x115)),_0x3313d9[_0x1d24ea(0xfe)]=_0x1048bd[_0x1d24ea(0xff)][_0x1d24ea(0x141)](_0x302cfa[_0x1d24ea(0xe2)])?_0x302cfa[_0x1d24ea(0x13e)]:_0x1d24ea(0xf1);}function checkDescriptionLength(){const _0x714ff5=_0x54187b,_0x3132b3={'XqZNi':_0x714ff5(0x100)+'n','otlcP':'showMoreBt'+'n','FVQha':'none','aSfUi':function(_0x2554f1,_0x33d747){return _0x2554f1(_0x33d747);},'wNtZg':function(_0x451f59,_0x235466){return _0x451f59(_0x235466);},'EoQpP':function(_0x48d452,_0x2731f8){return _0x48d452*_0x2731f8;},'sYBmr':function(_0x5333d9,_0x5e9472){return _0x5333d9>_0x5e9472;},'rufUf':_0x714ff5(0xd0),'kofpo':_0x714ff5(0xf1)},_0x5eab1d=document[_0x714ff5(0x12e)+_0x714ff5(0xd8)](_0x3132b3[_0x714ff5(0x103)]),_0x5e9d51=document[_0x714ff5(0x12e)+_0x714ff5(0xd8)](_0x3132b3[_0x714ff5(0xf3)]);_0x5eab1d['style'][_0x714ff5(0xea)]=_0x3132b3[_0x714ff5(0xd6)],_0x5eab1d[_0x714ff5(0xe0)+'ht'];const _0x18f2d7=_0x5eab1d[_0x714ff5(0x14b)+'ht'],_0x21d393=_0x3132b3[_0x714ff5(0x13a)](parseFloat,_0x3132b3['wNtZg'](getComputedStyle,_0x5eab1d)[_0x714ff5(0xc1)])||0xb49+-0x9*-0x36d+-0xe03*0x3,_0x29269d=_0x3132b3[_0x714ff5(0xbc)](_0x21d393,-0x6c*-0x33+-0x229*0x1+0x9*-0x226);_0x5eab1d[_0x714ff5(0xc4)]['maxHeight']='',_0x3132b3[_0x714ff5(0x148)](_0x18f2d7,_0x29269d)?(_0x5e9d51['classList']['add'](_0x3132b3[_0x714ff5(0x149)]),_0x5eab1d[_0x714ff5(0xff)][_0x714ff5(0xd7)](_0x714ff5(0x115)),_0x5e9d51[_0x714ff5(0xfe)]=_0x3132b3[_0x714ff5(0xb8)]):(_0x5e9d51[_0x714ff5(0xff)][_0x714ff5(0xd7)](_0x3132b3[_0x714ff5(0x149)]),_0x5eab1d[_0x714ff5(0xff)][_0x714ff5(0xd7)](_0x714ff5(0x115)));}function _0x26d6(){const _0x1806ca=['imageUrl','tHnal','EoQpP','usernameIn','https://th','Show\x20less','sAmoB','lineHeight','addEventLi','ot/Png/noF','style','2521053WBJNBt','Failed\x20to\x20','userName','mNmGl','154eJPTLR','pNAIx','LHjPd','m/30DAY-Av','followersC','kxGzS','ceil','visible','cular=fals','70rNonGL','ox.com/v1/','https://fr','none','FVQha','remove','ById','keypress','toLocaleDa','ount','rsproxy.io','unt','283662qeuzNe','followerCo','offsetHeig','toggle','AkOUL','fetch\x20user','value','wing:','ds=','followingC','/count','errorMsg','maxHeight','Count','MZgzU','/following','v1/users/a','om/users/','data','Show\x20more','json','otlcP','\x20data.','href','User\x20not\x20f','Hkiml','w.roblox.c','8140704xUTUjZ','applicatio','abs','https://co','18787jdVFTx','innerText','classList','descriptio','qxNjN','display','XqZNi','POST','150/150/Av','ilter','all','150&format','Enter','displayNam','n/json','https://ww','brmTm','key','178iuAGut','IvnOM','=Png&isCir','QAtxw','teString','vatar-head','expanded','count','30GKoZzI','XUnVH','shot?userI','F9C69D3E8F','avatarImg','ers.roblox','users/','error','userId','TRbMk','name','SmtaG','Lnjva','ound','put','No\x20descrip','https://us','createdDat','trim','/followers','iFcqw','LhpMi','FF2A8-Png/','getElement','fcttZ','ERHjH','ult','src','8552ZNloSR','dhciM','floor','1363782hjWfkf','accountAge','qczOc','hing\x20follo','aSfUi','iends.robl','wers/follo','ERzDQ','cTKpq','friendCoun','API\x20Error','contains','block','3475vntFxl','loading','WaQbX','246360jANhGa','.com/v1/us','sYBmr','rufUf','oblox.com/','scrollHeig','umbnails.r','kofpo','/profile'];_0x26d6=function(){return _0x1806ca;};return _0x26d6();}async function getUserIdByUsername(_0x1f3cc5){const _0x5ca14d=_0x54187b,_0x4ff68a={'LHjPd':function(_0x3fb898,_0x3a9034,_0x2238ed){return _0x3fb898(_0x3a9034,_0x2238ed);},'XUnVH':_0x5ca14d(0x104),'iFcqw':_0x5ca14d(0xfa)+_0x5ca14d(0x10b)},_0x4fa83d=_0x1f3cc5['toLowerCas'+'e'](),_0x4a3848=PROXY+(_0x5ca14d(0x127)+_0x5ca14d(0x11c)+'.com/v1/us'+'ernames/us'+'ers'),_0x398937=await _0x4ff68a[_0x5ca14d(0xcb)](fetch,_0x4a3848,{'method':_0x4ff68a[_0x5ca14d(0x118)],'headers':{'Content-Type':_0x4ff68a[_0x5ca14d(0x12b)]},'body':JSON['stringify']({'usernames':[_0x4fa83d],'excludeBannedUsers':!![]})}),_0x57fcfb=await _0x398937['json']();return _0x57fcfb[_0x5ca14d(0xf0)]?.[-0x1c91+-0x11c*0x16+-0x47*-0xbf]?.['id']||null;}async function getUserDetails(_0x19aba9){const _0x495e2b=_0x54187b,_0x190323={'MZgzU':function(_0x3688b2,_0x40e9f4){return _0x3688b2(_0x40e9f4);},'ToyNG':_0x495e2b(0x140)},_0x157836=PROXY+(_0x495e2b(0x127)+_0x495e2b(0x11c)+_0x495e2b(0x147)+'ers/')+_0x19aba9,_0x34bc34=await _0x190323[_0x495e2b(0xec)](fetch,_0x157836);if(!_0x34bc34['ok'])throw new Error(_0x190323['ToyNG']);return await _0x34bc34['json']();}async function getAvatarUrl(_0x2e5589){const _0x80b168=_0x54187b,_0x18130b={'tHnal':function(_0x55621b,_0x2fcc35){return _0x55621b(_0x2fcc35);}},_0x1927e5=PROXY+(_0x80b168(0xbe)+_0x80b168(0xb7)+_0x80b168(0x14a)+_0x80b168(0xee)+_0x80b168(0x114)+_0x80b168(0x119)+_0x80b168(0xe6))+_0x2e5589+('&size=150x'+_0x80b168(0x108)+_0x80b168(0x111)+_0x80b168(0xd1)+'e'),_0x5234bb=await _0x18130b[_0x80b168(0xbb)](fetch,_0x1927e5),_0x561fdd=await _0x5234bb[_0x80b168(0xf2)]();return _0x561fdd[_0x80b168(0xf0)]?.[0x23e3+-0x1*-0x1c77+-0x405a]?.[_0x80b168(0xba)]||'https://tr'+'.rbxcdn.co'+_0x80b168(0xcc)+'atarHeadsh'+'ot-8FAFC33'+_0x80b168(0x11a)+'6A50C334F0'+_0x80b168(0x12d)+_0x80b168(0x105)+'atarHeadsh'+_0x80b168(0xc3)+_0x80b168(0x106);}async function getFriendsCount(_0x5d896f){const _0x32cd12=_0x54187b,_0x308b75={'lKyQk':function(_0x321f85,_0x1afc48){return _0x321f85(_0x1afc48);}},_0x3f33b=PROXY+('https://fr'+_0x32cd12(0x13b)+_0x32cd12(0xd3)+_0x32cd12(0x11d))+_0x5d896f+('/friends/c'+_0x32cd12(0xdb)),_0x380de8=await _0x308b75['lKyQk'](fetch,_0x3f33b);if(!_0x380de8['ok'])return{'count':0x0};return await _0x380de8[_0x32cd12(0xf2)]();}async function getFollowersAndFollowing(_0x4db59c){const _0x546bac=_0x54187b,_0x51f082={'YyFHl':function(_0x177c83,_0x307bab){return _0x177c83(_0x307bab);}},_0x362ae9=PROXY+(_0x546bac(0xd4)+_0x546bac(0x13b)+'ox.com/v1/'+'users/')+_0x4db59c+(_0x546bac(0x12a)+_0x546bac(0xe8)),_0x26ab63=PROXY+(_0x546bac(0xd4)+_0x546bac(0x13b)+'ox.com/v1/'+_0x546bac(0x11d))+_0x4db59c+(_0x546bac(0xed)+'s/count');try{const [_0xe43e4f,_0x23c5aa]=await Promise[_0x546bac(0x107)]([_0x51f082['YyFHl'](fetch,_0x362ae9),_0x51f082['YyFHl'](fetch,_0x26ab63)]),_0x151866=_0xe43e4f['ok']?await _0xe43e4f[_0x546bac(0xf2)]():{'count':0x0},_0x4fedfc=_0x23c5aa['ok']?await _0x23c5aa[_0x546bac(0xf2)]():{'count':0x0};return{'followersCount':_0x151866[_0x546bac(0x116)]||0x1*-0xdbd+-0x526+0x12e3,'followingsCount':_0x4fedfc[_0x546bac(0x116)]||0x221b*0x1+-0x53*-0x4d+-0x3b12};}catch(_0x133f6b){return console[_0x546bac(0x11e)]('Error\x20fetc'+_0x546bac(0x139)+_0x546bac(0x13c)+_0x546bac(0xe5),_0x133f6b),{'followersCount':0x0,'followingsCount':0x0};}}document[_0x54187b(0x12e)+_0x54187b(0xd8)](_0x54187b(0xbd)+_0x54187b(0x125))[_0x54187b(0xc2)+'stener'](_0x54187b(0xd9),function(_0x9c1ba7){const _0x4a7601=_0x54187b;if(_0x9c1ba7[_0x4a7601(0x10e)]===_0x4a7601(0x109))fetchProfile();});</script> </body> </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="MegaZilla's Roblox Profile Checker"
+    >
+
+    <meta
+        name="theme-color"
+        content="#09070f"
+    >
+
+    <title>Roblox Profile Checker — MegaZilla</title>
+
+    <style>
+
+        /* ================================================================
+           MEGAZILLA ROBLOX PROFILE CHECKER
+           ================================================================
+           
+           A deliberately detailed glassmorphism interface.
+
+           Design goals:
+           - Deep amethyst atmosphere
+           - Premium frosted-glass surfaces
+           - Strong visual hierarchy
+           - Responsive desktop-first layout
+           - Accessible focus states
+           - Reduced-motion support
+           - No external dependencies
+           - Existing functionality preserved
+           
+           ================================================================
+           01. DESIGN TOKENS
+           02. RESET
+           03. DOCUMENT
+           04. BACKGROUND
+           05. AMBIENT LIGHTING
+           06. NOISE
+           07. GLASS SYSTEM
+           08. MAIN SHELL
+           09. HEADER
+           10. SEARCH
+           11. BUTTONS
+           12. LOADING
+           13. ERRORS
+           14. PROFILE
+           15. AVATAR
+           16. USER INFORMATION
+           17. STATISTICS
+           18. DESCRIPTION
+           19. ONLINE STATUS
+           20. PROFILE LINK
+           21. WATERMARK
+           22. DECORATION
+           23. ANIMATIONS
+           24. RESPONSIVE
+           25. ACCESSIBILITY
+           26. REDUCED MOTION
+           ================================================================
+        */
+
+
+        /* ================================================================
+           01. DESIGN TOKENS
+           ================================================================ */
+
+        :root {
+
+            /* ------------------------------------------------------------
+               Core background
+               ------------------------------------------------------------ */
+
+            --bg-0: #050408;
+            --bg-1: #09070f;
+            --bg-2: #0d0917;
+            --bg-3: #110c1d;
+
+            /* ------------------------------------------------------------
+               Glass surfaces
+               ------------------------------------------------------------ */
+
+            --glass-strong: rgba(18, 13, 29, 0.84);
+            --glass-medium: rgba(22, 16, 36, 0.68);
+            --glass-light: rgba(31, 22, 49, 0.48);
+            --glass-subtle: rgba(255, 255, 255, 0.035);
+
+            /* ------------------------------------------------------------
+               Purple / amethyst palette
+               ------------------------------------------------------------ */
+
+            --amethyst-50: #faf7ff;
+            --amethyst-100: #f0e7ff;
+            --amethyst-200: #dfcaff;
+            --amethyst-300: #c5a4ff;
+            --amethyst-400: #ae7dff;
+            --amethyst-500: #9966ff;
+            --amethyst-600: #8248ed;
+            --amethyst-700: #6d36ce;
+            --amethyst-800: #572ba3;
+            --amethyst-900: #3c1e70;
+
+            --violet: #8b5cf6;
+            --lavender: #b79cff;
+            --indigo: #6366f1;
+            --purple-blue: #7667ff;
+
+            /* ------------------------------------------------------------
+               Semantic colours
+               ------------------------------------------------------------ */
+
+            --success: #6ee7a8;
+            --success-soft: rgba(110, 231, 168, 0.12);
+
+            --error: #ff7187;
+            --error-soft: rgba(255, 113, 135, 0.12);
+
+            --warning: #f6c86e;
+            --warning-soft: rgba(246, 200, 110, 0.12);
+
+            /* ------------------------------------------------------------
+               Text
+               ------------------------------------------------------------ */
+
+            --text-main: #f4efff;
+            --text-bright: #ffffff;
+            --text-secondary: #c7bfd8;
+            --text-muted: #91889f;
+            --text-dim: #665d72;
+
+            /* ------------------------------------------------------------
+               Borders
+               ------------------------------------------------------------ */
+
+            --border-subtle: rgba(255, 255, 255, 0.055);
+            --border-soft: rgba(193, 159, 255, 0.12);
+            --border-medium: rgba(193, 159, 255, 0.20);
+            --border-strong: rgba(174, 125, 255, 0.38);
+
+            /* ------------------------------------------------------------
+               Shadows
+               ------------------------------------------------------------ */
+
+            --shadow-xs:
+                0 2px 8px rgba(0, 0, 0, 0.18);
+
+            --shadow-sm:
+                0 8px 24px rgba(0, 0, 0, 0.24);
+
+            --shadow-md:
+                0 18px 48px rgba(0, 0, 0, 0.34);
+
+            --shadow-lg:
+                0 28px 90px rgba(0, 0, 0, 0.48);
+
+            --shadow-purple:
+                0 16px 55px rgba(125, 74, 220, 0.16);
+
+            --shadow-purple-strong:
+                0 18px 65px rgba(137, 82, 255, 0.24);
+
+            /* ------------------------------------------------------------
+               Radius system
+               ------------------------------------------------------------ */
+
+            --radius-xs: 8px;
+            --radius-sm: 12px;
+            --radius-md: 16px;
+            --radius-lg: 22px;
+            --radius-xl: 28px;
+            --radius-pill: 999px;
+
+            /* ------------------------------------------------------------
+               Spacing system
+               ------------------------------------------------------------ */
+
+            --space-1: 4px;
+            --space-2: 8px;
+            --space-3: 12px;
+            --space-4: 16px;
+            --space-5: 20px;
+            --space-6: 24px;
+            --space-7: 28px;
+            --space-8: 32px;
+            --space-9: 36px;
+            --space-10: 40px;
+            --space-12: 48px;
+            --space-14: 56px;
+            --space-16: 64px;
+
+            /* ------------------------------------------------------------
+               Motion
+               ------------------------------------------------------------ */
+
+            --ease-standard:
+                cubic-bezier(0.2, 0.8, 0.2, 1);
+
+            --ease-smooth:
+                cubic-bezier(0.16, 1, 0.3, 1);
+
+            --ease-bounce:
+                cubic-bezier(0.34, 1.56, 0.64, 1);
+
+            --duration-fast: 140ms;
+            --duration-normal: 220ms;
+            --duration-slow: 420ms;
+
+            /* ------------------------------------------------------------
+               Blur
+               ------------------------------------------------------------ */
+
+            --blur-sm: blur(12px);
+            --blur-md: blur(24px);
+            --blur-lg: blur(40px);
+            --blur-xl: blur(80px);
+        }
+
+
+        /* ================================================================
+           02. RESET
+           ================================================================ */
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            min-height: 100%;
+            background: var(--bg-0);
+            color-scheme: dark;
+            scroll-behavior: smooth;
+        }
+
+        body,
+        h1,
+        h2,
+        h3,
+        p,
+        ul,
+        ol,
+        figure {
+            margin: 0;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        button {
+            border: 0;
+        }
+
+        a {
+            color: inherit;
+        }
+
+
+        /* ================================================================
+           03. DOCUMENT
+           ================================================================ */
+
+        body {
+
+            position: relative;
+
+            min-height: 100vh;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            overflow-x: hidden;
+
+            padding:
+                clamp(20px, 4vw, 56px);
+
+            font-family:
+                Inter,
+                "Segoe UI",
+                Roboto,
+                Helvetica,
+                Arial,
+                sans-serif;
+
+            color: var(--text-main);
+
+            background:
+                radial-gradient(
+                    circle at 50% -20%,
+                    rgba(143, 82, 255, 0.12),
+                    transparent 40%
+                ),
+                radial-gradient(
+                    circle at 10% 90%,
+                    rgba(99, 70, 220, 0.09),
+                    transparent 34%
+                ),
+                linear-gradient(
+                    145deg,
+                    var(--bg-0),
+                    var(--bg-1) 45%,
+                    var(--bg-2)
+                );
+
+            isolation: isolate;
+        }
+
+        body::selection {
+            background: rgba(154, 102, 255, 0.35);
+            color: white;
+        }
+
+
+        /* ================================================================
+           04. BACKGROUND
+           ================================================================ */
+
+        .background-system {
+
+            position: fixed;
+
+            inset: 0;
+
+            z-index: -20;
+
+            pointer-events: none;
+
+            overflow: hidden;
+
+            background:
+                linear-gradient(
+                    120deg,
+                    rgba(255,255,255,0.008),
+                    transparent 30%,
+                    rgba(151,105,255,0.012)
+                );
+        }
+
+
+        /* ================================================================
+           05. AMBIENT LIGHTING
+           ================================================================ */
+
+        .ambient {
+
+            position: absolute;
+
+            border-radius: 50%;
+
+            filter: blur(90px);
+
+            opacity: 0.42;
+
+            transform: translate3d(0, 0, 0);
+
+            will-change: transform;
+        }
+
+        .ambient-one {
+
+            width: 460px;
+            height: 460px;
+
+            top: -220px;
+            left: -120px;
+
+            background:
+                radial-gradient(
+                    circle,
+                    rgba(141, 76, 255, 0.28),
+                    transparent 70%
+                );
+
+            animation:
+                ambientFloatOne 18s ease-in-out infinite;
+        }
+
+        .ambient-two {
+
+            width: 520px;
+            height: 520px;
+
+            right: -260px;
+            top: 8%;
+
+            background:
+                radial-gradient(
+                    circle,
+                    rgba(105, 79, 224, 0.22),
+                    transparent 70%
+                );
+
+            animation:
+                ambientFloatTwo 22s ease-in-out infinite;
+        }
+
+        .ambient-three {
+
+            width: 500px;
+            height: 500px;
+
+            bottom: -300px;
+            left: 25%;
+
+            background:
+                radial-gradient(
+                    circle,
+                    rgba(168, 100, 255, 0.16),
+                    transparent 68%
+                );
+
+            animation:
+                ambientFloatThree 25s ease-in-out infinite;
+        }
+
+
+        /* ================================================================
+           06. NOISE
+           ================================================================ */
+
+        .noise {
+
+            position: fixed;
+
+            inset: 0;
+
+            z-index: -10;
+
+            pointer-events: none;
+
+            opacity: 0.035;
+
+            background-image:
+                url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+
+            mix-blend-mode: soft-light;
+        }
+
+
+        /* ================================================================
+           07. GLASS SYSTEM
+           ================================================================ */
+
+        .glass {
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(255,255,255,0.055),
+                    rgba(255,255,255,0.018) 42%,
+                    rgba(104,67,180,0.025)
+                );
+
+            border:
+                1px solid var(--border-subtle);
+
+            box-shadow:
+                var(--shadow-md),
+                inset 0 1px 0 rgba(255,255,255,0.045);
+
+            backdrop-filter:
+                blur(28px)
+                saturate(130%);
+
+            -webkit-backdrop-filter:
+                blur(28px)
+                saturate(130%);
+        }
+
+
+        /* ================================================================
+           08. MAIN SHELL
+           ================================================================ */
+
+        .checker-card {
+
+            position: relative;
+
+            width: min(100%, 680px);
+
+            max-height: calc(100vh - 40px);
+
+            overflow-y: auto;
+
+            padding:
+                clamp(24px, 5vw, 42px);
+
+            border-radius: var(--radius-xl);
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(24, 17, 38, 0.88),
+                    rgba(13, 10, 21, 0.82)
+                );
+
+            border:
+                1px solid var(--border-soft);
+
+            box-shadow:
+                var(--shadow-lg),
+                var(--shadow-purple),
+                inset 0 1px 0 rgba(255,255,255,0.065),
+                inset 0 -1px 0 rgba(255,255,255,0.018);
+
+            backdrop-filter:
+                blur(36px)
+                saturate(140%);
+
+            -webkit-backdrop-filter:
+                blur(36px)
+                saturate(140%);
+
+            animation:
+                shellEnter 700ms var(--ease-smooth) both;
+
+            scrollbar-width: thin;
+
+            scrollbar-color:
+                rgba(163, 112, 255, 0.35)
+                transparent;
+
+            transition:
+                border-color var(--duration-normal) var(--ease-standard),
+                box-shadow var(--duration-normal) var(--ease-standard),
+                transform var(--duration-normal) var(--ease-standard);
+        }
+
+        .checker-card::before {
+
+            content: "";
+
+            position: absolute;
+
+            top: 0;
+            left: 5%;
+
+            width: 90%;
+            height: 1px;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    transparent,
+                    rgba(210, 187, 255, 0.28),
+                    rgba(170, 127, 255, 0.18),
+                    transparent
+                );
+
+            pointer-events: none;
+        }
+
+        .checker-card::after {
+
+            content: "";
+
+            position: absolute;
+
+            inset: 0;
+
+            border-radius: inherit;
+
+            pointer-events: none;
+
+            background:
+                radial-gradient(
+                    circle at 15% 0%,
+                    rgba(167, 117, 255, 0.08),
+                    transparent 35%
+                );
+        }
+
+        .checker-card:hover {
+
+            border-color:
+                rgba(176, 132, 255, 0.26);
+
+            box-shadow:
+                0 30px 100px rgba(0,0,0,0.52),
+                0 20px 65px rgba(118,72,220,0.14),
+                inset 0 1px 0 rgba(255,255,255,0.07);
+
+            transform:
+                translateY(-2px);
+        }
+
+
+        /* ================================================================
+           09. HEADER
+           ================================================================ */
+
+        .page-header {
+
+            position: relative;
+
+            margin-bottom: var(--space-8);
+
+            text-align: left;
+        }
+
+        .eyebrow {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 8px;
+
+            margin-bottom: 10px;
+
+            color: var(--amethyst-300);
+
+            font-size: 0.72rem;
+
+            font-weight: 700;
+
+            letter-spacing: 0.18em;
+
+            text-transform: uppercase;
+        }
+
+        .eyebrow-dot {
+
+            width: 6px;
+            height: 6px;
+
+            border-radius: 50%;
+
+            background:
+                var(--amethyst-400);
+
+            box-shadow:
+                0 0 14px rgba(174,125,255,0.7);
+
+            animation:
+                pulseDot 2.4s ease-in-out infinite;
+        }
+
+        h2 {
+
+            position: relative;
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 15px;
+
+            color: var(--text-bright);
+
+            font-size:
+                clamp(1.8rem, 4vw, 2.25rem);
+
+            font-weight: 750;
+
+            letter-spacing: -0.045em;
+
+            line-height: 1.1;
+        }
+
+        h2::before {
+
+            content: "";
+
+            width: 4px;
+
+            height: 42px;
+
+            flex: 0 0 auto;
+
+            border-radius: var(--radius-pill);
+
+            background:
+                linear-gradient(
+                    180deg,
+                    var(--amethyst-300),
+                    var(--violet),
+                    var(--indigo)
+                );
+
+            box-shadow:
+                0 0 22px rgba(153,102,255,0.4);
+        }
+
+        .header-subtitle {
+
+            margin-top: 11px;
+
+            margin-left: 19px;
+
+            max-width: 520px;
+
+            color: var(--text-muted);
+
+            font-size: 0.9rem;
+
+            line-height: 1.6;
+        }
+
+
+        /* ================================================================
+           10. SEARCH
+           ================================================================ */
+
+        .search-section {
+
+            position: relative;
+
+            margin-bottom: var(--space-6);
+        }
+
+        .search-label {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            margin-bottom: 9px;
+
+            color: var(--text-secondary);
+
+            font-size: 0.78rem;
+
+            font-weight: 650;
+
+            letter-spacing: 0.02em;
+        }
+
+        .search-hint {
+
+            color: var(--text-dim);
+
+            font-size: 0.7rem;
+
+            font-weight: 500;
+        }
+
+        .search-group {
+
+            display: flex;
+
+            gap: 10px;
+
+            padding: 6px;
+
+            border:
+                1px solid var(--border-subtle);
+
+            border-radius: var(--radius-md);
+
+            background:
+                rgba(5, 3, 10, 0.38);
+
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,0.025);
+
+            transition:
+                border-color var(--duration-normal) var(--ease-standard),
+                box-shadow var(--duration-normal) var(--ease-standard),
+                background var(--duration-normal) var(--ease-standard);
+        }
+
+        .search-group:focus-within {
+
+            border-color:
+                var(--border-medium);
+
+            background:
+                rgba(8, 5, 15, 0.54);
+
+            box-shadow:
+                0 0 0 4px rgba(153,102,255,0.055),
+                0 10px 30px rgba(0,0,0,0.18),
+                inset 0 1px 0 rgba(255,255,255,0.04);
+        }
+
+        input[type="text"] {
+
+            min-width: 0;
+
+            flex: 1;
+
+            height: 48px;
+
+            padding:
+                0 14px;
+
+            border: 0;
+
+            outline: none;
+
+            border-radius: var(--radius-sm);
+
+            background:
+                rgba(255,255,255,0.018);
+
+            color:
+                var(--text-bright);
+
+            font-size: 0.95rem;
+
+            caret-color:
+                var(--amethyst-300);
+
+            transition:
+                background var(--duration-normal) var(--ease-standard);
+        }
+
+        input[type="text"]:hover {
+
+            background:
+                rgba(255,255,255,0.026);
+        }
+
+        input[type="text"]::placeholder {
+
+            color:
+                var(--text-dim);
+
+            transition:
+                color var(--duration-normal) var(--ease-standard);
+        }
+
+        input[type="text"]:focus::placeholder {
+
+            color:
+                rgba(199,191,216,0.45);
+        }
+
+
+        /* ================================================================
+           11. BUTTONS
+           ================================================================ */
+
+        button.check-btn {
+
+            position: relative;
+
+            display: inline-flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 9px;
+
+            min-width: 108px;
+
+            height: 48px;
+
+            padding:
+                0 19px;
+
+            overflow: hidden;
+
+            border:
+                1px solid rgba(207,183,255,0.22);
+
+            border-radius:
+                var(--radius-sm);
+
+            color:
+                white;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    rgba(157,101,255,0.96),
+                    rgba(108,67,202,0.96)
+                );
+
+            box-shadow:
+                0 7px 22px rgba(116,68,215,0.25),
+                inset 0 1px 0 rgba(255,255,255,0.18);
+
+            font-size: 0.86rem;
+
+            font-weight: 700;
+
+            letter-spacing: 0.02em;
+
+            cursor: pointer;
+
+            user-select: none;
+
+            transition:
+                transform var(--duration-fast) var(--ease-bounce),
+                box-shadow var(--duration-normal) var(--ease-standard),
+                filter var(--duration-normal) var(--ease-standard);
+        }
+
+        button.check-btn::before {
+
+            content: "";
+
+            position: absolute;
+
+            top: 0;
+            left: -120%;
+
+            width: 70%;
+            height: 100%;
+
+            transform:
+                skewX(-20deg);
+
+            background:
+                linear-gradient(
+                    90deg,
+                    transparent,
+                    rgba(255,255,255,0.16),
+                    transparent
+                );
+
+            transition:
+                left 600ms var(--ease-smooth);
+        }
+
+        button.check-btn:hover {
+
+            filter:
+                brightness(1.08);
+
+            box-shadow:
+                0 10px 32px rgba(123,74,229,0.34),
+                0 0 20px rgba(153,102,255,0.12),
+                inset 0 1px 0 rgba(255,255,255,0.22);
+
+            transform:
+                translateY(-1px);
+        }
+
+        button.check-btn:hover::before {
+
+            left: 150%;
+        }
+
+        button.check-btn:active {
+
+            transform:
+                translateY(1px)
+                scale(0.985);
+
+            box-shadow:
+                0 4px 12px rgba(123,74,229,0.22);
+        }
+
+        button.check-btn:focus-visible {
+
+            outline:
+                2px solid rgba(205,180,255,0.85);
+
+            outline-offset:
+                3px;
+        }
+
+        button.check-btn.loading {
+
+            pointer-events: none;
+
+            opacity: 0.8;
+        }
+
+
+        /* ================================================================
+           12. LOADING
+           ================================================================ */
+
+        .loading {
+
+            display: none;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 11px;
+
+            margin-top: var(--space-5);
+
+            padding: 14px 16px;
+
+            border:
+                1px solid rgba(174,125,255,0.11);
+
+            border-radius:
+                var(--radius-md);
+
+            color:
+                var(--text-muted);
+
+            background:
+                rgba(153,102,255,0.035);
+
+            font-size:
+                0.84rem;
+
+            animation:
+                fadeSlideIn 280ms var(--ease-smooth) both;
+        }
+
+        .loading.active {
+
+            display: flex;
+        }
+
+        .loading-spinner {
+
+            width: 17px;
+            height: 17px;
+
+            border:
+                2px solid rgba(255,255,255,0.10);
+
+            border-top-color:
+                var(--amethyst-300);
+
+            border-right-color:
+                var(--violet);
+
+            border-radius:
+                50%;
+
+            animation:
+                spin 750ms linear infinite;
+        }
+
+
+        /* ================================================================
+           13. ERRORS
+           ================================================================ */
+
+        .error-msg {
+
+            display: none;
+
+            position: relative;
+
+            margin-top: var(--space-5);
+
+            padding:
+                13px 15px 13px 44px;
+
+            border:
+                1px solid rgba(255,113,135,0.18);
+
+            border-radius:
+                var(--radius-md);
+
+            color:
+                #ff9aaa;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    rgba(255,113,135,0.085),
+                    rgba(255,113,135,0.035)
+                );
+
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,0.025);
+
+            font-size:
+                0.84rem;
+
+            line-height:
+                1.5;
+
+            animation:
+                errorShake 420ms var(--ease-standard) both;
+        }
+
+        .error-msg::before {
+
+            content: "!";
+
+            position: absolute;
+
+            left: 15px;
+            top: 50%;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+            width: 20px;
+            height: 20px;
+
+            transform:
+                translateY(-50%);
+
+            border:
+                1px solid rgba(255,113,135,0.28);
+
+            border-radius:
+                50%;
+
+            color:
+                #ff91a1;
+
+            font-size:
+                0.7rem;
+
+            font-weight:
+                800;
+        }
+
+
+        /* ================================================================
+           14. PROFILE
+           ================================================================ */
+
+        .profile-result {
+
+            display: none;
+
+            position: relative;
+
+            margin-top:
+                var(--space-7);
+
+            padding-top:
+                var(--space-7);
+
+            border-top:
+                1px solid var(--border-subtle);
+
+            animation:
+                profileReveal 550ms var(--ease-smooth) both;
+        }
+
+        .profile-result::before {
+
+            content: "";
+
+            position: absolute;
+
+            top: -1px;
+            left: 20%;
+
+            width: 60%;
+            height: 1px;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    transparent,
+                    rgba(174,125,255,0.25),
+                    transparent
+                );
+        }
+
+
+        /* ================================================================
+           15. AVATAR
+           ================================================================ */
+
+        .profile-header {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 18px;
+
+            margin-bottom:
+                var(--space-6);
+
+            padding:
+                17px;
+
+            border:
+                1px solid var(--border-subtle);
+
+            border-radius:
+                var(--radius-lg);
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(255,255,255,0.035),
+                    rgba(126,82,210,0.025)
+                );
+
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,0.04),
+                var(--shadow-xs);
+
+            transition:
+                border-color var(--duration-normal) var(--ease-standard),
+                transform var(--duration-normal) var(--ease-standard),
+                box-shadow var(--duration-normal) var(--ease-standard);
+        }
+
+        .profile-header:hover {
+
+            border-color:
+                rgba(174,125,255,0.17);
+
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,0.05),
+                0 12px 30px rgba(0,0,0,0.18);
+        }
+
+        .avatar-wrapper {
+
+            position: relative;
+
+            flex: 0 0 auto;
+
+            width: 88px;
+            height: 88px;
+        }
+
+        .avatar-wrapper::before {
+
+            content: "";
+
+            position: absolute;
+
+            inset: -5px;
+
+            border-radius: 50%;
+
+            background:
+                conic-gradient(
+                    from 180deg,
+                    rgba(153,102,255,0.05),
+                    rgba(174,125,255,0.62),
+                    rgba(99,102,241,0.3),
+                    rgba(153,102,255,0.05)
+                );
+
+            filter:
+                blur(1px);
+
+            animation:
+                avatarRing 5s linear infinite;
+        }
+
+        .avatar-wrapper::after {
+
+            content: "";
+
+            position: absolute;
+
+            inset: -1px;
+
+            border-radius: 50%;
+
+            box-shadow:
+                0 0 30px rgba(153,102,255,0.18);
+
+            pointer-events: none;
+        }
+
+        .avatar-img {
+
+            position: relative;
+
+            z-index: 2;
+
+            display: block;
+
+            width: 88px;
+            height: 88px;
+
+            border-radius: 50%;
+
+            border:
+                2px solid rgba(205,181,255,0.25);
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(255,255,255,0.04),
+                    rgba(0,0,0,0.25)
+                );
+
+            object-fit: cover;
+
+            box-shadow:
+                0 12px 30px rgba(0,0,0,0.35),
+                inset 0 1px 0 rgba(255,255,255,0.08);
+
+            transition:
+                transform var(--duration-slow) var(--ease-bounce),
+                border-color var(--duration-normal) var(--ease-standard),
+                box-shadow var(--duration-normal) var(--ease-standard);
+        }
+
+        .profile-header:hover .avatar-img {
+
+            transform:
+                scale(1.035);
+
+            border-color:
+                rgba(205,181,255,0.42);
+
+            box-shadow:
+                0 15px 35px rgba(0,0,0,0.38),
+                0 0 28px rgba(153,102,255,0.16);
+        }
+
+
+        /* ================================================================
+           16. USER INFORMATION
+           ================================================================ */
+
+        .user-info {
+
+            min-width: 0;
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 5px;
+        }
+
+        .user-info h3 {
+
+            overflow: hidden;
+
+            color:
+                var(--text-bright);
+
+            font-size:
+                clamp(1.25rem, 3vw, 1.55rem);
+
+            font-weight:
+                750;
+
+            letter-spacing:
+                -0.025em;
+
+            text-overflow:
+                ellipsis;
+
+            white-space:
+                nowrap;
+        }
+
+        .user-info span {
+
+            color:
+                var(--text-muted);
+
+            font-family:
+                "Cascadia Code",
+                "SFMono-Regular",
+                Consolas,
+                monospace;
+
+            font-size:
+                0.78rem;
+        }
+
+        .profile-badge {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 6px;
+
+            width: fit-content;
+
+            margin-top: 4px;
+
+            padding:
+                4px 8px;
+
+            border:
+                1px solid rgba(174,125,255,0.12);
+
+            border-radius:
+                var(--radius-pill);
+
+            color:
+                var(--amethyst-300);
+
+            background:
+                rgba(153,102,255,0.055);
+
+            font-size:
+                0.66rem;
+
+            font-weight:
+                700;
+
+            letter-spacing:
+                0.04em;
+
+            text-transform:
+                uppercase;
+        }
+
+        .profile-badge-dot {
+
+            width: 5px;
+            height: 5px;
+
+            border-radius: 50%;
+
+            background:
+                var(--amethyst-400);
+
+            box-shadow:
+                0 0 8px rgba(174,125,255,0.65);
+        }
+
+
+        /* ================================================================
+           17. STATISTICS
+           ================================================================ */
+
+        .stats-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+
+            gap:
+                10px;
+
+            margin-bottom:
+                var(--space-5);
+        }
+
+        .stat-box {
+
+            position: relative;
+
+            overflow: hidden;
+
+            padding:
+                16px;
+
+            border:
+                1px solid var(--border-subtle);
+
+            border-radius:
+                var(--radius-md);
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(255,255,255,0.032),
+                    rgba(255,255,255,0.012)
+                );
+
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,0.03);
+
+            transition:
+                transform var(--duration-normal) var(--ease-standard),
+                border-color var(--duration-normal) var(--ease-standard),
+                background var(--duration-normal) var(--ease-standard),
+                box-shadow var(--duration-normal) var(--ease-standard);
+        }
+
+        .stat-box::before {
+
+            content: "";
+
+            position: absolute;
+
+            top: 0;
+            left: 0;
+
+            width: 45px;
+            height: 1px;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(174,125,255,0.42),
+                    transparent
+                );
+
+            transition:
+                width var(--duration-slow) var(--ease-smooth);
+        }
+
+        .stat-box:hover {
+
+            transform:
+                translateY(-2px);
+
+            border-color:
+                rgba(174,125,255,0.18);
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(174,125,255,0.045),
+                    rgba(255,255,255,0.015)
+                );
+
+            box-shadow:
+                0 10px 28px rgba(0,0,0,0.18),
+                inset 0 1px 0 rgba(255,255,255,0.04);
+        }
+
+        .stat-box:hover::before {
+
+            width:
+                85px;
+        }
+
+        .stat-label {
+
+            display: block;
+
+            margin-bottom:
+                7px;
+
+            color:
+                var(--text-muted);
+
+            font-size:
+                0.68rem;
+
+            font-weight:
+                700;
+
+            letter-spacing:
+                0.11em;
+
+            line-height:
+                1.3;
+
+            text-transform:
+                uppercase;
+        }
+
+        .stat-value {
+
+            display: block;
+
+            overflow: hidden;
+
+            color:
+                var(--amethyst-300);
+
+            font-family:
+                "Cascadia Code",
+                "SFMono-Regular",
+                Consolas,
+                monospace;
+
+            font-size:
+                0.98rem;
+
+            font-weight:
+                700;
+
+            line-height:
+                1.45;
+
+            text-overflow:
+                ellipsis;
+
+            white-space:
+                nowrap;
+        }
+
+        .stat-value[data-value-loaded="true"] {
+
+            animation:
+                valuePop 400ms var(--ease-bounce) both;
+        }
+
+        .stat-box-margin {
+
+            margin-bottom:
+                var(--space-4);
+        }
+
+
+        /* ================================================================
+           18. DESCRIPTION
+           ================================================================ */
+
+        .description-card {
+
+            margin-bottom:
+                var(--space-4);
+        }
+
+        .bio-box {
+
+            position: relative;
+
+            overflow: hidden;
+
+            min-height:
+                78px;
+
+            padding:
+                15px;
+
+            border:
+                1px solid var(--border-subtle);
+
+            border-radius:
+                var(--radius-sm);
+
+            background:
+                rgba(4,3,8,0.32);
+
+            color:
+                var(--text-secondary);
+
+            font-size:
+                0.86rem;
+
+            line-height:
+                1.65;
+
+            white-space:
+                pre-wrap;
+
+            transition:
+                max-height var(--duration-slow) var(--ease-smooth),
+                border-color var(--duration-normal) var(--ease-standard),
+                background var(--duration-normal) var(--ease-standard);
+        }
+
+        .bio-box::after {
+
+            content: "";
+
+            position: absolute;
+
+            right: 0;
+            bottom: 0;
+            left: 0;
+
+            height:
+                54px;
+
+            pointer-events:
+                none;
+
+            background:
+                linear-gradient(
+                    to bottom,
+                    transparent,
+                    rgba(10,7,17,0.96)
+                );
+
+            opacity:
+                1;
+
+            transition:
+                opacity var(--duration-normal) var(--ease-standard);
+        }
+
+        .bio-box.expanded {
+
+            max-height:
+                none;
+        }
+
+        .bio-box.expanded::after {
+
+            opacity:
+                0;
+        }
+
+        .bio-box:hover {
+
+            border-color:
+                rgba(174,125,255,0.14);
+
+            background:
+                rgba(7,5,13,0.42);
+        }
+
+        .show-more-btn {
+
+            display:
+                none;
+
+            width:
+                auto;
+
+            margin-top:
+                8px;
+
+            padding:
+                4px 0;
+
+            color:
+                var(--amethyst-300);
+
+            background:
+                transparent;
+
+            font-size:
+                0.76rem;
+
+            font-weight:
+                700;
+
+            cursor:
+                pointer;
+
+            transition:
+                color var(--duration-fast) ease,
+                transform var(--duration-fast) var(--ease-bounce);
+        }
+
+        .show-more-btn.visible {
+
+            display:
+                inline-block;
+        }
+
+        .show-more-btn:hover {
+
+            color:
+                var(--amethyst-200);
+
+            transform:
+                translateX(2px);
+        }
+
+        .show-more-btn:focus-visible {
+
+            outline:
+                2px solid rgba(174,125,255,0.5);
+
+            outline-offset:
+                4px;
+
+            border-radius:
+                3px;
+        }
+
+
+        /* ================================================================
+           19. ONLINE STATUS
+           ================================================================ */
+
+        .online-status-card {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            gap: 15px;
+
+            margin-bottom:
+                var(--space-5);
+        }
+
+        .status-indicator {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 8px;
+
+            color:
+                var(--text-muted);
+
+            font-style:
+                normal;
+
+            font-family:
+                "Cascadia Code",
+                "SFMono-Regular",
+                Consolas,
+                monospace;
+
+            font-size:
+                0.82rem;
+        }
+
+        .status-dot {
+
+            width: 8px;
+            height: 8px;
+
+            border-radius: 50%;
+
+            background:
+                var(--text-dim);
+
+            box-shadow:
+                0 0 0 4px rgba(145,136,159,0.05);
+
+            transition:
+                background var(--duration-normal) ease,
+                box-shadow var(--duration-normal) ease;
+        }
+
+        .status-dot.online {
+
+            background:
+                var(--success);
+
+            box-shadow:
+                0 0 0 4px rgba(110,231,168,0.08),
+                0 0 15px rgba(110,231,168,0.38);
+        }
+
+
+        /* ================================================================
+           20. PROFILE LINK
+           ================================================================ */
+
+        .link-row {
+
+            display: flex;
+
+            justify-content: center;
+
+            margin-top:
+                var(--space-6);
+        }
+
+        .link-row a {
+
+            position: relative;
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 8px;
+
+            padding:
+                10px 15px;
+
+            border:
+                1px solid rgba(174,125,255,0.11);
+
+            border-radius:
+                var(--radius-pill);
+
+            color:
+                var(--amethyst-300);
+
+            background:
+                rgba(153,102,255,0.035);
+
+            font-size:
+                0.78rem;
+
+            font-weight:
+                700;
+
+            text-decoration:
+                none;
+
+            transition:
+                color var(--duration-normal) ease,
+                border-color var(--duration-normal) ease,
+                background var(--duration-normal) ease,
+                transform var(--duration-normal) var(--ease-bounce),
+                box-shadow var(--duration-normal) ease;
+        }
+
+        .link-row a::after {
+
+            content:
+                "↗";
+
+            font-size:
+                0.9rem;
+
+            transition:
+                transform var(--duration-normal) var(--ease-bounce);
+        }
+
+        .link-row a:hover {
+
+            color:
+                var(--amethyst-200);
+
+            border-color:
+                rgba(174,125,255,0.25);
+
+            background:
+                rgba(153,102,255,0.07);
+
+            box-shadow:
+                0 8px 24px rgba(106,64,194,0.12);
+
+            transform:
+                translateY(-1px);
+        }
+
+        .link-row a:hover::after {
+
+            transform:
+                translate(2px, -2px);
+        }
+
+        .link-row a:focus-visible {
+
+            outline:
+                2px solid rgba(205,180,255,0.75);
+
+            outline-offset:
+                3px;
+        }
+
+
+        /* ================================================================
+           21. WATERMARK
+           ================================================================ */
+
+        .watermark {
+
+            position:
+                fixed;
+
+            right:
+                22px;
+
+            bottom:
+                18px;
+
+            z-index:
+                50;
+
+            pointer-events:
+                none;
+
+            user-select:
+                none;
+
+            color:
+                var(--text-dim);
+
+            font-family:
+                "Cascadia Code",
+                "Courier New",
+                monospace;
+
+            font-size:
+                0.67rem;
+
+            letter-spacing:
+                0.12em;
+
+            opacity:
+                0.62;
+
+            text-transform:
+                uppercase;
+        }
+
+
+        /* ================================================================
+           22. DECORATION
+           ================================================================ */
+
+        .corner-decoration {
+
+            position:
+                absolute;
+
+            width:
+                90px;
+
+            height:
+                90px;
+
+            pointer-events:
+                none;
+
+            opacity:
+                0.45;
+        }
+
+        .corner-decoration::before,
+        .corner-decoration::after {
+
+            content:
+                "";
+
+            position:
+                absolute;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(174,125,255,0.35),
+                    transparent
+                );
+        }
+
+        .corner-decoration::before {
+
+            top:
+                0;
+
+            left:
+                0;
+
+            width:
+                42px;
+
+            height:
+                1px;
+        }
+
+        .corner-decoration::after {
+
+            top:
+                0;
+
+            left:
+                0;
+
+            width:
+                1px;
+
+            height:
+                42px;
+
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(174,125,255,0.35),
+                    transparent
+                );
+        }
+
+        .corner-top-left {
+
+            top:
+                16px;
+
+            left:
+                16px;
+        }
+
+        .corner-bottom-right {
+
+            right:
+                16px;
+
+            bottom:
+                16px;
+
+            transform:
+                rotate(180deg);
+        }
+
+
+        /* ================================================================
+           23. ANIMATIONS
+           ================================================================ */
+
+        @keyframes shellEnter {
+
+            from {
+
+                opacity:
+                    0;
+
+                transform:
+                    translateY(18px)
+                    scale(0.985);
+            }
+
+            to {
+
+                opacity:
+                    1;
+
+                transform:
+                    translateY(0)
+                    scale(1);
+            }
+        }
+
+        @keyframes profileReveal {
+
+            from {
+
+                opacity:
+                    0;
+
+                transform:
+                    translateY(14px);
+            }
+
+            to {
+
+                opacity:
+                    1;
+
+                transform:
+                    translateY(0);
+            }
+        }
+
+        @keyframes fadeSlideIn {
+
+            from {
+
+                opacity:
+                    0;
+
+                transform:
+                    translateY(6px);
+            }
+
+            to {
+
+                opacity:
+                    1;
+
+                transform:
+                    translateY(0);
+            }
+        }
+
+        @keyframes valuePop {
+
+            0% {
+
+                opacity:
+                    0;
+
+                transform:
+                    translateY(5px);
+            }
+
+            70% {
+
+                opacity:
+                    1;
+
+                transform:
+                    translateY(-1px);
+            }
+
+            100% {
+
+                opacity:
+                    1;
+
+                transform:
+                    translateY(0);
+            }
+        }
+
+        @keyframes spin {
+
+            to {
+
+                transform:
+                    rotate(360deg);
+            }
+        }
+
+        @keyframes pulseDot {
+
+            0%,
+            100% {
+
+                opacity:
+                    0.6;
+
+                transform:
+                    scale(0.85);
+            }
+
+            50% {
+
+                opacity:
+                    1;
+
+                transform:
+                    scale(1.15);
+            }
+        }
+
+        @keyframes avatarRing {
+
+            to {
+
+                transform:
+                    rotate(360deg);
+            }
+        }
+
+        @keyframes errorShake {
+
+            0% {
+
+                opacity:
+                    0;
+
+                transform:
+                    translateX(0);
+            }
+
+            30% {
+
+                transform:
+                    translateX(-4px);
+            }
+
+            55% {
+
+                transform:
+                    translateX(4px);
+            }
+
+            75% {
+
+                transform:
+                    translateX(-2px);
+            }
+
+            100% {
+
+                opacity:
+                    1;
+
+                transform:
+                    translateX(0);
+            }
+        }
+
+        @keyframes ambientFloatOne {
+
+            0%,
+            100% {
+
+                transform:
+                    translate3d(0, 0, 0)
+                    scale(1);
+            }
+
+            50% {
+
+                transform:
+                    translate3d(80px, 50px, 0)
+                    scale(1.08);
+            }
+        }
+
+        @keyframes ambientFloatTwo {
+
+            0%,
+            100% {
+
+                transform:
+                    translate3d(0, 0, 0)
+                    scale(1);
+            }
+
+            50% {
+
+                transform:
+                    translate3d(-70px, 40px, 0)
+                    scale(1.1);
+            }
+        }
+
+        @keyframes ambientFloatThree {
+
+            0%,
+            100% {
+
+                transform:
+                    translate3d(0, 0, 0);
+            }
+
+            50% {
+
+                transform:
+                    translate3d(40px, -60px, 0);
+            }
+        }
+
+
+        /* ================================================================
+           24. RESPONSIVE
+           ================================================================ */
+
+        @media (max-width: 700px) {
+
+            body {
+
+                align-items:
+                    flex-start;
+
+                padding:
+                    18px;
+            }
+
+            .checker-card {
+
+                width:
+                    100%;
+
+                max-height:
+                    none;
+
+                margin:
+                    10px 0 40px;
+
+                padding:
+                    25px;
+            }
+
+            .watermark {
+
+                display:
+                    none;
+            }
+
+            .ambient {
+
+                opacity:
+                    0.28;
+            }
+        }
+
+        @media (max-width: 540px) {
+
+            .checker-card {
+
+                padding:
+                    20px;
+
+                border-radius:
+                    var(--radius-lg);
+            }
+
+            h2 {
+
+                font-size:
+                    1.65rem;
+            }
+
+            h2::before {
+
+                height:
+                    34px;
+            }
+
+            .header-subtitle {
+
+                margin-left:
+                    19px;
+
+                font-size:
+                    0.82rem;
+            }
+
+            .search-group {
+
+                flex-direction:
+                    column;
+
+                padding:
+                    6px;
+            }
+
+            button.check-btn {
+
+                width:
+                    100%;
+            }
+
+            .profile-header {
+
+                align-items:
+                    flex-start;
+
+                padding:
+                    15px;
+            }
+
+            .avatar-wrapper,
+            .avatar-img {
+
+                width:
+                    70px;
+
+                height:
+                    70px;
+            }
+
+            .stats-grid {
+
+                grid-template-columns:
+                    1fr;
+            }
+        }
+
+        @media (max-width: 380px) {
+
+            body {
+
+                padding:
+                    10px;
+            }
+
+            .checker-card {
+
+                padding:
+                    16px;
+            }
+
+            .profile-header {
+
+                gap:
+                    12px;
+            }
+
+            .avatar-wrapper,
+            .avatar-img {
+
+                width:
+                    60px;
+
+                height:
+                    60px;
+            }
+
+            .user-info h3 {
+
+                font-size:
+                    1.08rem;
+            }
+        }
+
+
+        /* ================================================================
+           25. ACCESSIBILITY
+           ================================================================ */
+
+        :focus-visible {
+
+            outline:
+                2px solid rgba(190,159,255,0.8);
+
+            outline-offset:
+                3px;
+        }
+
+        @media (prefers-contrast: more) {
+
+            :root {
+
+                --border-subtle:
+                    rgba(255,255,255,0.14);
+
+                --border-soft:
+                    rgba(193,159,255,0.25);
+
+                --text-muted:
+                    #aaa0b8;
+            }
+        }
+
+
+        /* ================================================================
+           26. REDUCED MOTION
+           ================================================================ */
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+
+                scroll-behavior:
+                    auto !important;
+
+                animation-duration:
+                    0.01ms !important;
+
+                animation-iteration-count:
+                    1 !important;
+
+                transition-duration:
+                    0.01ms !important;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <!-- ================================================================
+         BACKGROUND ATMOSPHERE
+         ================================================================ -->
+
+    <div
+        class="background-system"
+        aria-hidden="true"
+    >
+
+        <div class="ambient ambient-one"></div>
+
+        <div class="ambient ambient-two"></div>
+
+        <div class="ambient ambient-three"></div>
+
+    </div>
+
+    <div
+        class="noise"
+        aria-hidden="true"
+    ></div>
+
+
+    <!-- ================================================================
+         MAIN APPLICATION
+         ================================================================ -->
+
+    <main
+        class="checker-card"
+        id="checkerCard"
+    >
+
+        <div
+            class="corner-decoration corner-top-left"
+            aria-hidden="true"
+        ></div>
+
+        <div
+            class="corner-decoration corner-bottom-right"
+            aria-hidden="true"
+        ></div>
+
+
+        <!-- ============================================================
+             HEADER
+             ============================================================ -->
+
+        <header class="page-header">
+
+            <div class="eyebrow">
+
+                <span
+                    class="eyebrow-dot"
+                    aria-hidden="true"
+                ></span>
+
+                Roblox utilities
+
+            </div>
+
+            <h2>
+                Profile Checker
+            </h2>
+
+            <p class="header-subtitle">
+                Look up a Roblox username or user ID and inspect
+                publicly available profile information.
+            </p>
+
+        </header>
+
+
+        <!-- ============================================================
+             SEARCH
+             ============================================================ -->
+
+        <section
+            class="search-section"
+            aria-label="Profile search"
+        >
+
+            <div class="search-label">
+
+                <span>
+                    Search profile
+                </span>
+
+<span class="search-hint" id="searchHint">
+    Username or UserID
+</span>
+
+            </div>
+
+            <div class="search-group">
+
+                <input
+                    type="text"
+                    id="usernameInput"
+                    placeholder="Enter username or user ID..."
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="Roblox username or user ID"
+                    aria-describedby="searchHint"
+                >
+
+                <button
+                    class="check-btn"
+                    id="checkButton"
+                    type="button"
+                    onclick="fetchProfile()"
+                >
+
+                    <span
+                        class="button-icon"
+                        aria-hidden="true"
+                    >
+                        ↗
+                    </span>
+
+                    <span>
+                        Check
+                    </span>
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- ============================================================
+             LOADING STATE
+             ============================================================ -->
+
+        <div
+            class="loading"
+            id="loading"
+            role="status"
+            aria-live="polite"
+        >
+
+            <span
+                class="loading-spinner"
+                aria-hidden="true"
+            ></span>
+
+            <span>
+                Fetching profile data...
+            </span>
+
+        </div>
+
+
+        <!-- ============================================================
+             ERROR STATE
+             ============================================================ -->
+
+        <div
+            class="error-msg"
+            id="errorMsg"
+            role="alert"
+        >
+            User not found or API error.
+        </div>
+
+
+        <!-- ============================================================
+             PROFILE RESULT
+             ============================================================ -->
+
+        <section
+            class="profile-result"
+            id="profileResult"
+            aria-label="Profile results"
+        >
+
+            <!-- ========================================================
+                 PROFILE HEADER
+                 ======================================================== -->
+
+            <div class="profile-header">
+
+                <div class="avatar-wrapper">
+
+                    <img
+                        src=""
+                        alt="Roblox avatar"
+                        class="avatar-img"
+                        id="avatarImg"
+                    >
+
+                </div>
+
+                <div class="user-info">
+
+                    <h3 id="displayName">
+                        Display Name
+                    </h3>
+
+                    <span id="userName">
+                        @username
+                    </span>
+
+                    <div class="profile-badge">
+
+                        <span
+                            class="profile-badge-dot"
+                            aria-hidden="true"
+                        ></span>
+
+                        Public profile
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- ========================================================
+                 STATISTICS
+                 ======================================================== -->
+
+            <div class="stats-grid">
+
+                <div class="stat-box">
+
+                    <span class="stat-label">
+                        Roblox ID
+                    </span>
+
+                    <span
+                        class="stat-value"
+                        id="userId"
+                    >
+                        Loading...
+                    </span>
+
+                </div>
+
+
+                <div class="stat-box">
+
+                    <span class="stat-label">
+                        Created
+                    </span>
+
+                    <span
+                        class="stat-value"
+                        id="createdDate"
+                    >
+                        Loading...
+                    </span>
+
+                </div>
+
+
+                <div class="stat-box">
+
+                    <span class="stat-label">
+                        Account Age
+                    </span>
+
+                    <span
+                        class="stat-value"
+                        id="accountAge"
+                    >
+                        Loading...
+                    </span>
+
+                </div>
+
+
+                <div class="stat-box">
+
+                    <span class="stat-label">
+                        Friends
+                    </span>
+
+                    <span
+                        class="stat-value"
+                        id="friendCount"
+                    >
+                        Loading...
+                    </span>
+
+                </div>
+
+
+                <div class="stat-box">
+
+                    <span class="stat-label">
+                        Followers
+                    </span>
+
+                    <span
+                        class="stat-value"
+                        id="followerCount"
+                    >
+                        Loading...
+                    </span>
+
+                </div>
+
+
+                <div class="stat-box">
+
+                    <span class="stat-label">
+                        Following
+                    </span>
+
+                    <span
+                        class="stat-value"
+                        id="followingCount"
+                    >
+                        Loading...
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- ========================================================
+                 DESCRIPTION
+                 ======================================================== -->
+
+            <div
+                class="stat-box description-card stat-box-margin"
+            >
+
+                <span class="stat-label">
+                    Description
+                </span>
+
+                <div
+                    class="bio-box"
+                    id="description"
+                >
+                    No description available.
+                </div>
+
+                <button
+                    class="show-more-btn"
+                    id="showMoreBtn"
+                    type="button"
+                    onclick="toggleDescription()"
+                >
+                    Show more
+                </button>
+
+            </div>
+
+
+            <!-- ========================================================
+                 ONLINE STATUS
+                 ======================================================== -->
+
+            <div
+                class="stat-box online-status-card stat-box-margin"
+            >
+
+                <span class="stat-label">
+                    Online Status
+                </span>
+
+                <span
+                    class="status-indicator online-status"
+                    id="onlineStatus"
+                >
+
+                    <span
+                        class="status-dot"
+                        id="statusDot"
+                        aria-hidden="true"
+                    ></span>
+
+                    Unknown
+
+                </span>
+
+            </div>
+
+
+            <!-- ========================================================
+                 PROFILE LINK
+                 ======================================================== -->
+
+            <div class="link-row">
+
+                <a
+                    id="profileLink"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Open Roblox profile
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ================================================================
+         WATERMARK
+         ================================================================ -->
+
+    <div
+        class="watermark"
+        aria-hidden="true"
+    >
+        © MegaZilla
+    </div>
+
+
+    <!-- ================================================================
+         JAVASCRIPT
+         ================================================================ -->
+
+    <script>
+
+        /* ================================================================
+           CONFIGURATION
+           ================================================================ */
+
+const PROXY = "https://corsproxy.io/?";
+
+
+        /* ================================================================
+           DOM REFERENCES
+           ================================================================ */
+
+        const usernameInput =
+            document.getElementById("usernameInput");
+
+        const resultDiv =
+            document.getElementById("profileResult");
+
+        const errorDiv =
+            document.getElementById("errorMsg");
+
+        const loadingDiv =
+            document.getElementById("loading");
+
+        const checkButton =
+            document.getElementById("checkButton");
+
+        const descriptionBox =
+            document.getElementById("description");
+
+        const showMoreButton =
+            document.getElementById("showMoreBtn");
+
+        const statusDot =
+            document.getElementById("statusDot");
+
+
+        /* ================================================================
+           HELPERS
+           ================================================================ */
+
+        function setLoadingState(isLoading) {
+
+            if (isLoading) {
+
+                loadingDiv.classList.add("active");
+
+                checkButton.classList.add("loading");
+
+                checkButton.disabled = true;
+
+            } else {
+
+                loadingDiv.classList.remove("active");
+
+                checkButton.classList.remove("loading");
+
+                checkButton.disabled = false;
+
+            }
+
+        }
+
+
+        function clearError() {
+
+            errorDiv.style.display = "none";
+
+            errorDiv.innerText =
+                "User not found or API error.";
+
+        }
+
+
+        function showError(message) {
+
+            errorDiv.innerText =
+                message ||
+                "Failed to fetch user data.";
+
+            errorDiv.style.display =
+                "block";
+
+        }
+
+
+        function hideResults() {
+
+            resultDiv.style.display =
+                "none";
+
+        }
+
+
+        function showResults() {
+
+            resultDiv.style.display =
+                "block";
+
+        }
+
+
+        function animateLoadedValues() {
+
+            const values =
+                document.querySelectorAll(
+                    ".stat-value"
+                );
+
+            values.forEach((element) => {
+
+                element.dataset.valueLoaded =
+                    "true";
+
+            });
+
+        }
+
+
+        function setStatus(text, online = false) {
+
+            const status =
+                document.getElementById(
+                    "onlineStatus"
+                );
+
+            status.innerHTML = "";
+
+            const dot =
+                document.createElement("span");
+
+            dot.className =
+                "status-dot";
+
+            if (online) {
+
+                dot.classList.add("online");
+
+            }
+
+            status.appendChild(dot);
+
+            const textNode =
+                document.createTextNode(
+                    text
+                );
+
+            status.appendChild(textNode);
+
+        }
+
+
+        /* ================================================================
+           PROFILE FETCH
+           ================================================================ */
+
+        async function fetchProfile() {
+
+            const input =
+                usernameInput.value.trim();
+
+            if (!input) {
+
+                usernameInput.focus();
+
+                showError(
+                    "Please enter a username or user ID."
+                );
+
+                return;
+
+            }
+
+
+            hideResults();
+
+            clearError();
+
+            setLoadingState(true);
+
+
+            try {
+
+                let userId =
+                    input;
+
+
+                /* --------------------------------------------------------
+                   Username lookup
+                   -------------------------------------------------------- */
+
+                if (isNaN(input)) {
+
+                    userId =
+                        await getUserIdByUsername(
+                            input
+                        );
+
+                }
+
+
+                if (!userId) {
+
+                    throw new Error(
+                        "User not found."
+                    );
+
+                }
+
+
+                /* --------------------------------------------------------
+                   Parallel API requests
+                   -------------------------------------------------------- */
+
+                const [
+                    userData,
+                    avatarUrl,
+                    friendsCount,
+                    followersData
+                ] =
+                    await Promise.all([
+
+                        getUserDetails(
+                            userId
+                        ),
+
+                        getAvatarUrl(
+                            userId
+                        ),
+
+                        getFriendsCount(
+                            userId
+                        ),
+
+                        getFollowersAndFollowing(
+                            userId
+                        )
+
+                    ]);
+
+
+                /* --------------------------------------------------------
+                   Basic profile information
+                   -------------------------------------------------------- */
+
+                document.getElementById(
+                    "userId"
+                ).innerText =
+                    userId;
+
+
+                document.getElementById(
+                    "displayName"
+                ).innerText =
+                    userData.displayName ||
+                    userData.name ||
+                    "Unknown";
+
+
+                document.getElementById(
+                    "userName"
+                ).innerText =
+                    `@${userData.name || "unknown"}`;
+
+
+                /* --------------------------------------------------------
+                   Avatar
+                   -------------------------------------------------------- */
+
+                document.getElementById(
+                    "avatarImg"
+                ).src =
+                    avatarUrl;
+
+
+                /* --------------------------------------------------------
+                   Creation date
+                   -------------------------------------------------------- */
+
+                const created =
+                    new Date(
+                        userData.created
+                    );
+
+
+                document.getElementById(
+                    "createdDate"
+                ).innerText =
+                    created.toLocaleDateString(
+                        undefined,
+                        {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric"
+                        }
+                    );
+
+
+                /* --------------------------------------------------------
+                   Account age
+                   -------------------------------------------------------- */
+
+                const now =
+                    new Date();
+
+                const diffTime =
+                    Math.abs(
+                        now - created
+                    );
+
+                const diffDays =
+                    Math.ceil(
+                        diffTime /
+                        (
+                            1000 *
+                            60 *
+                            60 *
+                            24
+                        )
+                    );
+
+                const years =
+                    Math.floor(
+                        diffDays / 365
+                    );
+
+                const months =
+                    Math.floor(
+                        (diffDays % 365) / 30
+                    );
+
+                const days =
+                    diffDays % 30;
+
+
+                document.getElementById(
+                    "accountAge"
+                ).innerText =
+                    `${years}y ${months}m ${days}d`;
+
+
+                /* --------------------------------------------------------
+                   Social statistics
+                   -------------------------------------------------------- */
+
+                document.getElementById(
+                    "friendCount"
+                ).innerText =
+                    formatNumber(
+                        friendsCount.count || 0
+                    );
+
+
+                document.getElementById(
+                    "followerCount"
+                ).innerText =
+                    formatNumber(
+                        followersData.followersCount || 0
+                    );
+
+
+                document.getElementById(
+                    "followingCount"
+                ).innerText =
+                    formatNumber(
+                        followersData.followingsCount || 0
+                    );
+
+
+                /* --------------------------------------------------------
+                   Description
+                   -------------------------------------------------------- */
+
+                document.getElementById(
+                    "description"
+                ).innerText =
+                    userData.description ||
+                    "No description set.";
+
+
+                /* --------------------------------------------------------
+                   Profile link
+                   -------------------------------------------------------- */
+
+                document.getElementById(
+                    "profileLink"
+                ).href =
+                    `https://www.roblox.com/users/${userId}/profile`;
+
+
+                /* --------------------------------------------------------
+                   Status
+
+                   The original API flow does not actually retrieve
+                   presence information, so we preserve "Unknown"
+                   rather than inventing a status.
+                   -------------------------------------------------------- */
+
+                setStatus(
+                    "Unknown",
+                    false
+                );
+
+
+                /* --------------------------------------------------------
+                   Show profile
+                   -------------------------------------------------------- */
+
+                setLoadingState(false);
+
+                showResults();
+
+                animateLoadedValues();
+
+
+                /* --------------------------------------------------------
+                   Description measurement
+                   -------------------------------------------------------- */
+
+                requestAnimationFrame(() => {
+
+                    requestAnimationFrame(() => {
+
+                        checkDescriptionLength();
+
+                    });
+
+                });
+
+            } catch (err) {
+
+                console.error(
+                    "Profile checker error:",
+                    err
+                );
+
+                setLoadingState(false);
+
+                hideResults();
+
+                showError(
+                    err.message ||
+                    "Failed to fetch user data."
+                );
+
+            }
+
+        }
+
+
+        /* ================================================================
+           DESCRIPTION TOGGLE
+           ================================================================ */
+
+        function toggleDescription() {
+
+            const bioBox =
+                document.getElementById(
+                    "description"
+                );
+
+            const button =
+                document.getElementById(
+                    "showMoreBtn"
+                );
+
+
+            const expanded =
+                bioBox.classList.toggle(
+                    "expanded"
+                );
+
+
+            button.innerText =
+                expanded
+                    ? "Show less"
+                    : "Show more";
+
+        }
+
+
+        /* ================================================================
+           DESCRIPTION LENGTH CHECK
+           ================================================================ */
+
+        function checkDescriptionLength() {
+
+            const bioBox =
+                document.getElementById(
+                    "description"
+                );
+
+            const button =
+                document.getElementById(
+                    "showMoreBtn"
+                );
+
+
+            bioBox.style.maxHeight =
+                "none";
+
+
+            void bioBox.offsetHeight;
+
+
+            const fullHeight =
+                bioBox.scrollHeight;
+
+
+            const lineHeight =
+                parseFloat(
+                    getComputedStyle(
+                        bioBox
+                    ).lineHeight
+                ) || 21;
+
+
+            const fiveLinesHeight =
+                lineHeight * 5;
+
+
+            bioBox.style.maxHeight =
+                "";
+
+
+            if (
+                fullHeight >
+                fiveLinesHeight
+            ) {
+
+                button.classList.add(
+                    "visible"
+                );
+
+                bioBox.classList.remove(
+                    "expanded"
+                );
+
+                button.innerText =
+                    "Show more";
+
+            } else {
+
+                button.classList.remove(
+                    "visible"
+                );
+
+                bioBox.classList.remove(
+                    "expanded"
+                );
+
+            }
+
+        }
+
+
+        /* ================================================================
+           USERNAME → USER ID
+           ================================================================ */
+
+async function getUserIdByUsername(username) {
+    const normalizedUsername = username.toLowerCase();
+    const url = `${PROXY}https://users.roblox.com/v1/usernames/users`;
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            usernames: [normalizedUsername],
+            excludeBannedUsers: true
+        })
+    });
+    const data = await response.json();
+    return data.data?.[0]?.id || null;
+}
+
+async function getUserDetails(userId) {
+    const url = `${PROXY}https://users.roblox.com/v1/users/${userId}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Unable to retrieve user information.");
+    return await res.json();
+}
+
+async function getAvatarUrl(userId) {
+    const url = `${PROXY}https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${userId}&size=150x150&format=Png&isCircular=false`;
+    const res = await fetch(url);
+    const data = await res.json();
+    return data.data?.[0]?.imageUrl || fallbackAvatar();
+}
+
+async function getFriendsCount(userId) {
+    const url = `${PROXY}https://friends.roblox.com/v1/users/${userId}/friends/count`;
+    const res = await fetch(url);
+    if (!res.ok) return { count: 0 };
+    return await res.json();
+}
+
+async function getFollowersAndFollowing(userId) {
+    const followersUrl = `${PROXY}https://friends.roblox.com/v1/users/${userId}/followers/count`;
+    const followingUrl = `${PROXY}https://friends.roblox.com/v1/users/${userId}/followings/count`;
+    try {
+        const [followersRes, followingRes] = await Promise.all([
+            fetch(followersUrl),
+            fetch(followingUrl)
+        ]);
+        const followersData = followersRes.ok ? await followersRes.json() : { count: 0 };
+        const followingData = followingRes.ok ? await followingRes.json() : { count: 0 };
+        return {
+            followersCount: followersData.count || 0,
+            followingsCount: followingData.count || 0
+        };
+    } catch (err) {
+        return { followersCount: 0, followingsCount: 0 };
+    }
+}
+
+
+
+        function fallbackAvatar() {
+
+            return (
+                "https://tr.rbxcdn.com/30DAY-AvatarHeadshot-8FAFC33F9C69D3E8F6A50C334F0FF2A8-Png/150/150/AvatarHeadshot/Png/noFilter"
+            );
+
+        }
+
+
+        /* ================================================================
+           NUMBER FORMATTER
+           ================================================================ */
+
+        function formatNumber(
+            number
+        ) {
+
+            return Number(
+                number
+            ).toLocaleString();
+
+        }
+
+
+        /* ================================================================
+           ENTER KEY
+           ================================================================ */
+
+        usernameInput.addEventListener(
+            "keydown",
+            function(event) {
+
+                if (
+                    event.key === "Enter"
+                ) {
+
+                    event.preventDefault();
+
+                    fetchProfile();
+
+                }
+
+            }
+        );
+
+
+        /* ================================================================
+           ESCAPE KEY
+           ================================================================ */
+
+        usernameInput.addEventListener(
+            "keydown",
+            function(event) {
+
+                if (
+                    event.key === "Escape"
+                ) {
+
+                    usernameInput.value =
+                        "";
+
+                    hideResults();
+
+                    clearError();
+
+                }
+
+            }
+        );
+
+
+        /* ================================================================
+           AVATAR ERROR HANDLING
+           ================================================================ */
+
+        document
+            .getElementById("avatarImg")
+            .addEventListener(
+                "error",
+                function() {
+
+                    const fallback =
+                        fallbackAvatar();
+
+                    if (
+                        this.src !== fallback
+                    ) {
+
+                        this.src =
+                            fallback;
+
+                    }
+
+                }
+            );
+
+
+        /* ================================================================
+           INITIAL STATE
+           ================================================================ */
+
+        setLoadingState(
+            false
+        );
+
+        clearError();
+
+    </script>
+
+</body>
+</html>
